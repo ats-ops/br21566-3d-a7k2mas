@@ -9,7 +9,7 @@
 export const specimen4127 = {
 
 
-    id: "SHIN-MA-295",
+    id: "SINH-MA-295",
 
 
     file: "models/SHIN_MA_295.glbf",
