@@ -51,7 +51,7 @@ export const specimen4127 = {
 
             name:"頭頂部",
 
-            position:"-6.758 110.355 20.374",
+            position:"-6.758 110.355 0.374",
 
             text:
             "頭蓋骨の最上部。脳を保護する役割を持つ部位。"
@@ -63,7 +63,7 @@ export const specimen4127 = {
 
             name:"下顎",
 
-            position:"108.412 20.569 20.719",
+            position:"108.412 20.569 0.719",
 
             text:
             "咀嚼を行う骨。強力な咬筋が付着する。"
