@@ -1,0 +1,154 @@
+{
+    "asset": {
+        "version": "2.0",
+        "generator": "Open Asset Import Library (assimp v5.4.fa8495a9)"
+    },
+    "extensionsUsed": [
+        "KHR_materials_specular",
+        "KHR_materials_volume",
+        "FB_ngon_encoding"
+    ],
+    "accessors": [
+        {
+            "bufferView": 0,
+            "byteOffset": 0,
+            "componentType": 5126,
+            "count": 792704,
+            "type": "VEC3",
+            "max": [
+                109.41731262207031,
+                74.91004943847656,
+                116.6255111694336
+            ],
+            "min": [
+                -109.39131164550781,
+                -74.8720703125,
+                -0.016687393188476563
+            ]
+        },
+        {
+            "bufferView": 1,
+            "byteOffset": 0,
+            "componentType": 5126,
+            "count": 792704,
+            "type": "VEC3",
+            "max": [
+                1.0,
+                0.9999994039535522,
+                0.999993085861206
+            ],
+            "min": [
+                -0.9999988675117493,
+                -0.9999983310699463,
+                -1.0
+            ]
+        },
+        {
+            "bufferView": 2,
+            "byteOffset": 0,
+            "componentType": 5126,
+            "count": 792704,
+            "type": "VEC4",
+            "max": [
+                0.9333333373069763,
+                0.9254902005195618,
+                0.929411768913269,
+                1.0
+            ],
+            "min": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+            ]
+        },
+        {
+            "bufferView": 3,
+            "byteOffset": 0,
+            "componentType": 5125,
+            "count": 4752447,
+            "type": "SCALAR",
+            "max": [
+                792703
+            ],
+            "min": [
+                0
+            ]
+        }
+    ],
+    "buffers": [
+        {
+            "byteLength": 50717948,
+            "uri": "SHIN_MA_295.bin"
+        }
+    ],
+    "bufferViews": [
+        {
+            "buffer": 0,
+            "byteOffset": 0,
+            "byteLength": 9512448,
+            "target": 34962
+        },
+        {
+            "buffer": 0,
+            "byteOffset": 9512448,
+            "byteLength": 9512448,
+            "target": 34962
+        },
+        {
+            "buffer": 0,
+            "byteOffset": 19024896,
+            "byteLength": 12683264,
+            "target": 34962
+        },
+        {
+            "buffer": 0,
+            "byteOffset": 31708160,
+            "byteLength": 19009788,
+            "target": 34963
+        }
+    ],
+    "materials": [
+        {
+            "name": "material",
+            "pbrMetallicRoughness": {
+                "metallicFactor": 0.0
+            },
+            "doubleSided": true,
+            "extensions": {
+                "KHR_materials_specular": {
+                    "specularFactor": 1.0
+                }
+            }
+        }
+    ],
+    "meshes": [
+        {
+            "primitives": [
+                {
+                    "mode": 4,
+                    "material": 0,
+                    "indices": 3,
+                    "attributes": {
+                        "POSITION": 0,
+                        "NORMAL": 1,
+                        "COLOR_0": 2
+                    }
+                }
+            ]
+        }
+    ],
+    "nodes": [
+        {
+            "mesh": 0
+        }
+    ],
+    "scenes": [
+        {
+            "nodes": [
+                0
+            ]
+        }
+    ],
+    "scene": 0
+}
