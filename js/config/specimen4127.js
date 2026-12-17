@@ -51,7 +51,7 @@ export const specimen4127 = {
 
             name:"頭頂部",
 
-            position:"-6.758 76.355 8.374",
+            position:"-6.758 100.355 8.374",
 
             text:
             "頭蓋骨の最上部。脳を保護する役割を持つ部位。"
