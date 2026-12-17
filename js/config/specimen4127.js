@@ -9,14 +9,14 @@
 export const specimen4127 = {
 
 
-    id: "SINH-MA-770",
+    id: "SINH-MA-295",
 
 
-    file: "models/4127_bear.glb",
+    file: "models/.glb",
 
 
     name:
-    "ツキノワグマ頭骨（標本SINH-MA-770）",
+    "ツキノワグマ頭骨（標本SINH-MA-295）",
 
 
     species:
@@ -28,15 +28,15 @@ export const specimen4127 = {
 
 
     sex:
-    "不明",
+    "メス",
 
 
     location:
-    "栃木県日光市鬼怒川温泉",
+    "徳島県那賀郡那賀町中谷",
 
 
     date:
-    "2000年",
+    "2007年",
 
 
     condition:
