@@ -51,7 +51,7 @@ export const specimen4127 = {
 
             name:"頭頂部",
 
-            position:"-4.5 70 0.02",
+            position:"28.379 102.0552 -7.3474",
 
             text:
             "頭蓋骨の最上部。脳を保護する役割を持つ部位。"
@@ -63,7 +63,7 @@ export const specimen4127 = {
 
             name:"下顎",
 
-            position:"108.412 20.569 0.719",
+            position:"98.8185 15.3189 -4.49874",
 
             text:
             "咀嚼を行う骨。強力な咬筋が付着する。"
@@ -75,7 +75,7 @@ export const specimen4127 = {
 
             name:"眼窩",
 
-            position:"30.420 40.828 -20.885",
+            position:"26.2254 62.84 -27.3348",
 
             text:
             "眼球が収まる空間。視覚に関係する部位。"
@@ -87,7 +87,7 @@ export const specimen4127 = {
 
             name:"犬歯",
 
-            position:"100.775 -31.866 -23.92",
+            position:"95.0182 35.1357 19.5767",
 
             text:
             "捕食や防御に使用される発達した歯。ツキノワグマでは鋭く発達している。"
@@ -99,7 +99,7 @@ export const specimen4127 = {
 
             name:"鼻骨",
 
-            position:"78.546 35.265 -1.242",
+            position:"81.716 50.9533 -3.5652",
 
             text:
             "鼻部を形成する骨。嗅覚器官を支える。"
