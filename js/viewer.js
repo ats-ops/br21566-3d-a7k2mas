@@ -1,671 +1,420 @@
+// =====================================================
+// viewer.js
+// 3D標本ビューア メイン制御
+// =====================================================
 
-/* =====================================================
-   viewer.js
-   骨格標本3Dビュアー
-===================================================== */
 
-import { specimens } from "./config/index.js";
+// -----------------------------
+// Import
+// -----------------------------
+
+import { specimens }
+from "./config/index.js";
 
 import {
+
     updateSpecimenInfo,
     createPartButtons,
     showDescription,
     showDefaultInfo,
     getPartData,
     clearActiveButton
+
 } from "./ui.js";
 
 import {
+
     createPin,
     clearPin,
     clearAllPins
+
 } from "./hotspot.js";
 
 
-/* =====================================================
-   DOM取得
-===================================================== */
+// -----------------------------
+// DOM取得
+// -----------------------------
 
-const viewer = document.querySelector("#viewer");
-const panel = document.querySelector("#panel");
-const info = document.querySelector("#info");
-const controlArea = document.querySelector(".control-area");
+const viewer =
+    document.getElementById("viewer");
 
-const coordinateStatus =
-    document.querySelector("#coordinate-status");
+const panel =
+    document.getElementById("panel");
 
-const coordinateX =
-    document.querySelector("#coordinate-x");
+const info =
+    document.getElementById("info");
 
-const coordinateY =
-    document.querySelector("#coordinate-y");
-
-const coordinateZ =
-    document.querySelector("#coordinate-z");
-
-const clearCoordinateButton =
-    document.querySelector("#clear-coordinate");
-
-const resetCameraButton =
-    document.querySelector("#reset-camera");
-
-const changeBackgroundButton =
-    document.querySelector("#change-bg");
-
-const toggleRotateButton =
-    document.querySelector("#toggle-rotate");
+const modelSelect =
+    document.getElementById("model-select");
 
 
-/* =====================================================
-   初期状態
-===================================================== */
+// -----------------------------
+// 状態
+// -----------------------------
 
 let currentSpecimenID = "3593";
-let currentSpecimen = specimens[currentSpecimenID];
 
+let currentSpecimen =
+    specimens[currentSpecimenID];
+
+// 現在選択中の部位
 let currentPart = null;
+// =====================================================
+// 標本変更
+// =====================================================
 
-let tapMarker = null;
+function changeModel(id){
 
-let pointerStart = null;
-
-let backgroundIsBlack = true;
-let rotateEnabled = true;
-
-const TAP_THRESHOLD = 8;
-
-
-/* =====================================================
-   座標表示
-===================================================== */
-
-function setCoordinateStatus(message) {
-
-    if (coordinateStatus) {
-        coordinateStatus.textContent = message;
-    }
-
-}
-
-
-function clearTapMarker() {
-
-    if (tapMarker) {
-        tapMarker.remove();
-        tapMarker = null;
-    }
-
-}
-
-
-function resetCoordinates() {
-
-    clearTapMarker();
-
-    if (coordinateX) coordinateX.textContent = "---";
-    if (coordinateY) coordinateY.textContent = "---";
-    if (coordinateZ) coordinateZ.textContent = "---";
-
-    setCoordinateStatus(
-        "3Dモデルをタップしてください。"
-    );
-
-}
-
-
-function showTapCoordinates(position) {
-
-    if (!position) return;
-
-    if (coordinateX) {
-        coordinateX.textContent = position.x.toFixed(5);
-    }
-
-    if (coordinateY) {
-        coordinateY.textContent = position.y.toFixed(5);
-    }
-
-    if (coordinateZ) {
-        coordinateZ.textContent = position.z.toFixed(5);
-    }
-
-    setCoordinateStatus(
-        "モデル表面の座標を取得しました。"
-    );
-
-}
-
-
-function createTapMarker(position, normal) {
-
-    clearTapMarker();
-
-    const marker = document.createElement("div");
-
-    marker.className = "coordinate-marker";
-    marker.slot = "hotspot-coordinate";
-
-    marker.dataset.position = position.toString();
-    marker.dataset.normal = normal.toString();
-
-    marker.innerHTML = `
-        <div class="coordinate-dot"></div>
-    `;
-
-    viewer.appendChild(marker);
-
-    tapMarker = marker;
-
-}
-
-
-/* =====================================================
-   タップ判定
-===================================================== */
-
-function isHotspotEvent(event) {
-
-    return event.composedPath().some(element => {
-
-        if (!(element instanceof Element)) {
-            return false;
-        }
-
-        return (
-            element.classList.contains("hotspot") ||
-            element.classList.contains("coordinate-marker")
-        );
-
-    });
-
-}
-
-
-function handleViewerTap(event) {
-
-    if (!viewer.loaded) {
-
-        setCoordinateStatus(
-            "モデルを読み込んでいます。"
-        );
-
-        return;
-    }
-
-    if (
-        typeof viewer.positionAndNormalFromPoint !== "function"
-    ) {
-
-        setCoordinateStatus(
-            "座標取得機能が利用できません。"
-        );
+    // 標本が存在するか確認
+    if(!specimens[id]){
 
         console.error(
-            "positionAndNormalFromPoint が見つかりません。"
-        );
-
-        return;
-    }
-
-    const result =
-        viewer.positionAndNormalFromPoint(
-            event.clientX,
-            event.clientY
-        );
-
-    if (!result) {
-
-        setCoordinateStatus(
-            "モデル表面をタップしてください。"
-        );
-
-        return;
-    }
-
-    const position = result.position;
-    const normal = result.normal;
-
-    showTapCoordinates(position);
-
-    createTapMarker(position, normal);
-
-    console.log("取得座標:", {
-        x: position.x,
-        y: position.y,
-        z: position.z
-    });
-
-}
-
-
-/* =====================================================
-   ポインター操作
-===================================================== */
-
-viewer.addEventListener("pointerdown", event => {
-
-    if (isHotspotEvent(event)) {
-        pointerStart = null;
-        return;
-    }
-
-    pointerStart = {
-        x: event.clientX,
-        y: event.clientY,
-        pointerId: event.pointerId
-    };
-
-});
-
-
-viewer.addEventListener("pointerup", event => {
-
-    if (!pointerStart) return;
-
-    if (event.pointerId !== pointerStart.pointerId) {
-        pointerStart = null;
-        return;
-    }
-
-    if (isHotspotEvent(event)) {
-        pointerStart = null;
-        return;
-    }
-
-    const dx =
-        event.clientX - pointerStart.x;
-
-    const dy =
-        event.clientY - pointerStart.y;
-
-    const distance = Math.sqrt(
-        dx * dx + dy * dy
-    );
-
-    pointerStart = null;
-
-    // ドラッグ操作は無視
-    if (distance > TAP_THRESHOLD) {
-        return;
-    }
-
-    handleViewerTap(event);
-
-});
-
-
-viewer.addEventListener("pointercancel", () => {
-
-    pointerStart = null;
-
-});
-
-
-/* =====================================================
-   標本切り替え
-===================================================== */
-
-function changeModel(id) {
-
-    if (!specimens[id]) {
-
-        console.error(
-            "標本データがありません:",
+            "標本がありません:",
             id
         );
 
         return;
+
     }
 
+    // 現在の標本を更新
     currentSpecimenID = id;
-    currentSpecimen = specimens[id];
 
-    // GLBファイルのパスを確認
-    if (!currentSpecimen.file) {
+    currentSpecimen =
+        specimens[id];
 
-        console.error(
-            "モデルファイルのパスがありません:",
-            currentSpecimen
-        );
+    // モデル変更
+    viewer.src =
+        currentSpecimen.file;
 
-        return;
-    }
-
-    // マーカー削除
+    // ピン削除
     clearAllPins(viewer);
-    resetCoordinates();
 
-    // 部位選択解除
+    // 選択状態解除
     clearActiveButton();
+
     currentPart = null;
 
-    // モデル切り替え
-    viewer.src = currentSpecimen.file;
-
     // 標本情報更新
-    updateSpecimenInfo(currentSpecimen);
+    updateSpecimenInfo(
+        currentSpecimen
+    );
 
     // 部位ボタン更新
     createPartButtons(
+
         panel,
+
         currentSpecimen,
+
         showPart
+
     );
 
-    // 説明リセット
+    // 説明を初期状態へ戻す
     showDefaultInfo(info);
 
-    console.log(
-        "モデル切り替え:",
-        currentSpecimenID,
-        currentSpecimen.file
+}
+
+
+// =====================================================
+// 標本選択イベント
+// =====================================================
+
+if(modelSelect){
+
+    modelSelect.addEventListener(
+
+        "change",
+
+        (event)=>{
+
+            changeModel(
+                event.target.value
+            );
+
+        }
+
     );
 
 }
+// =====================================================
+// 部位選択
+// =====================================================
 
+function showPart(partName){
 
-/* =====================================================
-   標本切り替えボタン生成
-===================================================== */
-
-function createSpecimenSwitchButtons() {
-
-    if (!controlArea) return;
-
-    const switchArea = document.createElement("div");
-
-    switchArea.id = "specimen-switch-area";
-
-    switchArea.innerHTML = `
-        <h2>標本切り替え</h2>
-
-        <button
-            type="button"
-            class="specimen-switch-button"
-            data-specimen="3593">
-            3593 ヒグマ頭骨
-        </button>
-
-        <button
-            type="button"
-            class="specimen-switch-button"
-            data-specimen="4127">
-            4127 ツキノワグマ頭骨
-        </button>
-    `;
-
-    // 部位パネルの前に配置
-    if (panel && panel.parentNode === controlArea) {
-        controlArea.insertBefore(switchArea, panel);
-    } else {
-        controlArea.prepend(switchArea);
-    }
-
-    const buttons =
-        switchArea.querySelectorAll(
-            ".specimen-switch-button"
-        );
-
-    buttons.forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            changeModel(button.dataset.specimen);
-
-            updateSwitchButtonState();
-
-        });
-
-    });
-
-    updateSwitchButtonState();
-
-}
-
-
-/* =====================================================
-   切り替えボタンの選択状態
-===================================================== */
-
-function updateSwitchButtonState() {
-
-    const buttons = document.querySelectorAll(
-        ".specimen-switch-button"
-    );
-
-    buttons.forEach(button => {
-
-        const selected =
-            button.dataset.specimen === currentSpecimenID;
-
-        button.classList.toggle("active", selected);
-
-    });
-
-}
-
-
-/* =====================================================
-   部位選択
-===================================================== */
-
-function showPart(partName) {
-
-    if (currentPart === partName) {
+    // 同じ部位を押したら解除
+    if(currentPart === partName){
 
         clearPin();
-        clearActiveButton();
 
-        currentPart = null;
+        clearActiveButton();
 
         showDefaultInfo(info);
 
+        currentPart = null;
+
         return;
+
     }
 
-    const part = getPartData(
-        currentSpecimen,
-        partName
-    );
+    // 現在の部位
+    currentPart = partName;
 
-    if (!part) {
+    // 部位データ取得
+    const part =
+        getPartData(
+            currentSpecimen,
+            partName
+        );
 
-        console.error(
+    if(!part){
+
+        console.warn(
             "部位データがありません:",
             partName
         );
 
         return;
+
     }
 
-    currentPart = partName;
+    // 既存のピン削除
+    clearPin();
 
+    // ピン表示
     createPin(
+
         viewer,
+
         part,
-        selectedPart => {
+
+        (selectedPart)=>{
 
             showDescription(
+
                 info,
+
                 selectedPart
+
             );
 
         }
+
     );
 
-    showDescription(info, part);
+    // 説明表示
+    showDescription(
 
-}
+        info,
 
+        part
 
-/* =====================================================
-   座標消去
-===================================================== */
-
-if (clearCoordinateButton) {
-
-    clearCoordinateButton.addEventListener("click", () => {
-
-        resetCoordinates();
-
-    });
-
-}
-
-
-/* =====================================================
-   カメラリセット
-===================================================== */
-
-if (resetCameraButton) {
-
-    resetCameraButton.addEventListener("click", () => {
-
-        viewer.cameraOrbit = "90deg 75deg 8m";
-        viewer.fieldOfView = "40deg";
-
-        clearPin();
-        clearActiveButton();
-
-        currentPart = null;
-
-        resetCoordinates();
-
-        showDefaultInfo(info);
-
-    });
-
-}
-
-
-/* =====================================================
-   背景色変更
-===================================================== */
-
-if (changeBackgroundButton) {
-
-    changeBackgroundButton.addEventListener("click", () => {
-
-        backgroundIsBlack = !backgroundIsBlack;
-
-        viewer.style.background =
-            backgroundIsBlack
-                ? "#000000"
-                : "#eeeeee";
-
-    });
-
-}
-
-
-/* =====================================================
-   自動回転
-===================================================== */
-
-if (toggleRotateButton) {
-
-    toggleRotateButton.addEventListener("click", () => {
-
-        rotateEnabled = !rotateEnabled;
-
-        viewer.autoRotate = rotateEnabled;
-
-    });
-
-}
-
-
-/* =====================================================
-   モデル読み込みイベント
-===================================================== */
-
-viewer.addEventListener("load", () => {
-
-    console.log(
-        "モデル読み込み完了:",
-        currentSpecimenID
     );
 
-    setCoordinateStatus(
-        "3Dモデルをタップしてください。"
-    );
+}
+// =====================================================
+// model-viewer 読込完了
+// =====================================================
 
-});
+viewer.addEventListener(
 
+    "load",
 
-viewer.addEventListener("error", event => {
+    ()=>{
 
-    console.error(
-        "モデル読み込みエラー:",
-        event
-    );
-
-    setCoordinateStatus(
-        "モデルの読み込みに失敗しました。"
-    );
-
-});
-
-
-/* =====================================================
-   初期化
-===================================================== */
-
-function initialize() {
-
-    if (!viewer || !panel || !info) {
-
-        console.error(
-            "必要なHTML要素が見つかりません。"
+        console.log(
+            "3Dモデル読み込み完了"
         );
 
-        return;
     }
 
-    if (!currentSpecimen) {
+);
 
-        console.error(
-            "初期標本データがありません。"
+
+// =====================================================
+// model-viewer エラー
+// =====================================================
+
+viewer.addEventListener(
+
+    "error",
+
+    ()=>{
+
+        alert(
+            "GLBモデルを読み込めませんでした。"
         );
 
-        return;
     }
 
-    // 初期モデルを設定
-    viewer.src = currentSpecimen.file;
+);
+
+
+// =====================================================
+// 初期化
+// =====================================================
+
+function initialize(){
 
     // 標本情報
-    updateSpecimenInfo(currentSpecimen);
+    updateSpecimenInfo(
 
-    // 部位ボタン
-    createPartButtons(
-        panel,
-        currentSpecimen,
-        showPart
+        currentSpecimen
+
     );
 
-    // 説明
-    showDefaultInfo(info);
+    // 部位ボタン生成
+    createPartButtons(
 
-    // 座標
-    resetCoordinates();
+        panel,
 
-    // 標本切り替えボタン
-    createSpecimenSwitchButtons();
+        currentSpecimen,
 
-    // 自動回転
-    viewer.autoRotate = rotateEnabled;
+        showPart
+
+    );
+
+    // 説明初期化
+    showDefaultInfo(
+
+        info
+
+    );
 
     console.log(
-        "骨格標本3Dビュアー初期化完了"
+
+        "Viewer Initialized"
+
     );
 
 }
 
 
-/* =====================================================
-   外部操作
-===================================================== */
+// =====================================================
+// 起動
+// =====================================================
+
+window.addEventListener(
+
+    "DOMContentLoaded",
+
+    ()=>{
+
+        initialize();
+
+    }
+
+);
+document
+.getElementById("reset-camera")
+?.addEventListener(
+
+"click",
+
+()=>{
+
+
+viewer.cameraOrbit =
+"90deg 75deg 8m";
+
+
+viewer.fieldOfView =
+"40deg";
+
+
+clearPin();
+
+
+clearActiveButton();
+
+
+showDefaultInfo(info);
+
+
+}
+
+);
+
+let dark=true;
+
+
+document
+.getElementById("change-bg")
+?.addEventListener(
+
+"click",
+
+()=>{
+
+
+const mv =
+document.getElementById("viewer");
+
+
+dark=!dark;
+
+
+if(dark){
+
+    mv.style.background="#000";
+
+}
+else{
+
+    mv.style.background="#eeeeee";
+
+}
+
+
+}
+
+);
+
+let rotate=true;
+
+
+document
+.getElementById("toggle-rotate")
+?.addEventListener(
+
+"click",
+
+()=>{
+
+
+rotate=!rotate;
+
+
+const mv =
+document.getElementById("viewer");
+
+
+if(rotate){
+
+    mv.setAttribute(
+        "auto-rotate",
+        ""
+    );
+
+}
+else{
+
+    mv.removeAttribute(
+        "auto-rotate"
+    );
+
+}
+
+
+}
+
+);
+
+// =====================================================
+// デバッグ用
+// =====================================================
 
 window.viewerApp = {
 
@@ -675,30 +424,6 @@ window.viewerApp = {
 
     changeModel,
 
-    showPart,
-
-    resetCoordinates,
-
-    clearTapMarker,
-
-    handleViewerTap
+    showPart
 
 };
-
-
-/* =====================================================
-   起動
-===================================================== */
-
-if (document.readyState === "loading") {
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        initialize
-    );
-
-} else {
-
-    initialize();
-
-}
