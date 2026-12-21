@@ -1,11 +1,17 @@
 
 /* =====================================================
    viewer.js
-   骨格標本3Dビューア
+   骨格標本3Dビュアー
+
+   機能
    ・標本切り替え
    ・部位選択
-   ・ホットスポット表示
-   ・3Dモデル上のタップ座標取得
+   ・部位ホットスポット
+   ・3Dモデル上の座標取得
+   ・座標マーカー表示
+   ・カメラリセット
+   ・背景色変更
+   ・自動回転
 ===================================================== */
 
 import { specimens } from "./config/index.js";
@@ -33,9 +39,11 @@ import {
 const viewer = document.querySelector("#viewer");
 const panel = document.querySelector("#panel");
 const info = document.querySelector("#info");
-const modelSelect = document.querySelector("#model-select");
 
-// 座標表示用DOM
+// index.html のIDに合わせる
+const modelSelect = document.querySelector("#modelSelect");
+
+// 座標表示
 const coordinateStatus =
     document.querySelector("#coordinate-status");
 
@@ -51,33 +59,61 @@ const coordinateZ =
 const clearCoordinateButton =
     document.querySelector("#clear-coordinate");
 
+// 操作ボタン
+const resetCameraButton =
+    document.querySelector("#reset-camera");
+
+const changeBackgroundButton =
+    document.querySelector("#change-bg");
+
+const toggleRotateButton =
+    document.querySelector("#toggle-rotate");
+
 
 /* =====================================================
    初期状態
 ===================================================== */
 
+// 初期標本
 let currentSpecimenID = "3593";
 let currentSpecimen = specimens[currentSpecimenID];
 
+// 選択中の部位
 let currentPart = null;
 
 // 座標マーカー
 let tapMarker = null;
 
-// ポインター操作の記録
+// 背景色
+let backgroundIsBlack = true;
+
+// 自動回転
+let rotateEnabled = true;
+
+// ポインター操作
 let pointerStart = null;
 
-// ドラッグとタップの判定距離
+// タップ判定距離
 const TAP_THRESHOLD = 8;
 
 
 /* =====================================================
-   座標表示関連
+   共通処理
 ===================================================== */
 
-/**
- * 座標マーカーを削除
- */
+function setCoordinateStatus(message) {
+
+    if (coordinateStatus) {
+        coordinateStatus.textContent = message;
+    }
+
+}
+
+
+/* =====================================================
+   座標マーカー削除
+===================================================== */
+
 function clearTapMarker() {
 
     if (tapMarker) {
@@ -88,55 +124,67 @@ function clearTapMarker() {
 }
 
 
-/**
- * 座標表示を初期状態に戻す
- */
+/* =====================================================
+   座標表示リセット
+===================================================== */
+
 function resetCoordinates() {
 
     clearTapMarker();
 
-    if (coordinateStatus) {
-        coordinateStatus.textContent =
-            "3Dモデルをタップしてください。";
+    if (coordinateX) {
+        coordinateX.textContent = "---";
     }
 
-    if (coordinateX) coordinateX.textContent = "---";
-    if (coordinateY) coordinateY.textContent = "---";
-    if (coordinateZ) coordinateZ.textContent = "---";
+    if (coordinateY) {
+        coordinateY.textContent = "---";
+    }
+
+    if (coordinateZ) {
+        coordinateZ.textContent = "---";
+    }
+
+    setCoordinateStatus(
+        "3Dモデルをタップしてください。"
+    );
 
 }
 
 
-/**
- * 座標を画面に表示
- */
+/* =====================================================
+   座標表示
+===================================================== */
+
 function showTapCoordinates(position) {
 
     if (!position) return;
 
     if (coordinateX) {
-        coordinateX.textContent = position.x.toFixed(5);
+        coordinateX.textContent =
+            position.x.toFixed(5);
     }
 
     if (coordinateY) {
-        coordinateY.textContent = position.y.toFixed(5);
+        coordinateY.textContent =
+            position.y.toFixed(5);
     }
 
     if (coordinateZ) {
-        coordinateZ.textContent = position.z.toFixed(5);
+        coordinateZ.textContent =
+            position.z.toFixed(5);
     }
 
-    if (coordinateStatus) {
-        coordinateStatus.textContent =
-            "モデル上の座標を取得しました。";
-    }
+    setCoordinateStatus(
+        "モデル表面の座標を取得しました。"
+    );
 
 }
 
 
-/**
- * 取得位置にマーカーを作成
- */
+/* =====================================================
+   座標マーカー作成
+===================================================== */
+
 function createTapMarker(position, normal) {
 
     clearTapMarker();
@@ -144,9 +192,12 @@ function createTapMarker(position, normal) {
     const marker = document.createElement("div");
 
     marker.className = "coordinate-marker";
+
     marker.slot = "hotspot-coordinate";
 
+    // model-viewer用の座標形式
     marker.dataset.position = position.toString();
+
     marker.dataset.normal = normal.toString();
 
     marker.innerHTML = `
@@ -161,12 +212,9 @@ function createTapMarker(position, normal) {
 
 
 /* =====================================================
-   タップ対象の判定
+   ホットスポット判定
 ===================================================== */
 
-/**
- * 部位ボタンなどの操作を座標取得から除外
- */
 function isHotspotEvent(event) {
 
     const path = event.composedPath();
@@ -187,60 +235,58 @@ function isHotspotEvent(event) {
 }
 
 
-/**
- * モデル上の座標を取得
- */
+/* =====================================================
+   3Dモデル上の座標取得
+===================================================== */
+
 function handleViewerTap(event) {
 
-    if (!viewer) return;
-
-    // モデルの読み込み確認
+    // モデル読み込み確認
     if (!viewer.loaded) {
 
-        if (coordinateStatus) {
-            coordinateStatus.textContent =
-                "モデルを読み込んでいます。";
-        }
+        setCoordinateStatus(
+            "3Dモデルを読み込んでいます。"
+        );
 
         return;
     }
 
-    // 座標取得APIの存在確認
+    // API確認
     if (
-        typeof viewer.positionAndNormalFromPoint !== "function"
+        typeof viewer.positionAndNormalFromPoint !==
+        "function"
     ) {
 
-        if (coordinateStatus) {
-            coordinateStatus.textContent =
-                "座標取得機能を利用できません。";
-        }
+        setCoordinateStatus(
+            "座標取得機能が利用できません。"
+        );
 
         console.error(
-            "positionAndNormalFromPoint が利用できません。"
+            "positionAndNormalFromPoint が見つかりません。"
         );
 
         return;
     }
 
     /*
-     * クリック位置からモデル上の座標を取得
-     *
-     * clientX / clientY は画面上の座標。
-     * model-viewerのAPIに渡す。
-     */
+       クリック位置からモデル表面の座標を取得。
 
-    const result = viewer.positionAndNormalFromPoint(
-        event.clientX,
-        event.clientY
-    );
+       clientX / clientY はブラウザ画面上の座標。
+       model-viewerのAPIにそのまま渡す。
+    */
 
-    // モデルに当たっていない場合
+    const result =
+        viewer.positionAndNormalFromPoint(
+            event.clientX,
+            event.clientY
+        );
+
+    // モデルに当たらなかった場合
     if (!result) {
 
-        if (coordinateStatus) {
-            coordinateStatus.textContent =
-                "モデルに当たりませんでした。モデル表面をタップしてください。";
-        }
+        setCoordinateStatus(
+            "モデル表面に当たりませんでした。"
+        );
 
         return;
     }
@@ -251,9 +297,10 @@ function handleViewerTap(event) {
     // 座標表示
     showTapCoordinates(position);
 
-    // マーカー表示
+    // マーカー作成
     createTapMarker(position, normal);
 
+    // 開発者ツール確認用
     console.log("取得座標:", {
         x: position.x,
         y: position.y,
@@ -270,14 +317,11 @@ function handleViewerTap(event) {
 
 
 /* =====================================================
-   ポインター操作
-   マウス・タッチ両方に対応
+   マウス・タッチ操作
 ===================================================== */
 
-/**
- * 操作開始位置を記録
- */
-viewer.addEventListener("pointerdown", (event) => {
+// 操作開始
+viewer.addEventListener("pointerdown", event => {
 
     if (isHotspotEvent(event)) {
         pointerStart = null;
@@ -293,10 +337,8 @@ viewer.addEventListener("pointerdown", (event) => {
 });
 
 
-/**
- * 操作終了時にタップかドラッグかを判定
- */
-viewer.addEventListener("pointerup", (event) => {
+// 操作終了
+viewer.addEventListener("pointerup", event => {
 
     if (!pointerStart) return;
 
@@ -305,14 +347,16 @@ viewer.addEventListener("pointerup", (event) => {
         return;
     }
 
-    // ホットスポット操作は除外
     if (isHotspotEvent(event)) {
         pointerStart = null;
         return;
     }
 
-    const dx = event.clientX - pointerStart.x;
-    const dy = event.clientY - pointerStart.y;
+    const dx =
+        event.clientX - pointerStart.x;
+
+    const dy =
+        event.clientY - pointerStart.y;
 
     const distance = Math.sqrt(
         dx * dx + dy * dy
@@ -320,20 +364,18 @@ viewer.addEventListener("pointerup", (event) => {
 
     pointerStart = null;
 
-    // カメラ操作によるドラッグは無視
+    // ドラッグ操作は座標取得しない
     if (distance > TAP_THRESHOLD) {
         return;
     }
 
-    // モデル上の座標を取得
+    // タップ位置から座標取得
     handleViewerTap(event);
 
 });
 
 
-/**
- * ポインター操作がキャンセルされた場合
- */
+// 操作キャンセル
 viewer.addEventListener("pointercancel", () => {
 
     pointerStart = null;
@@ -348,26 +390,47 @@ viewer.addEventListener("pointercancel", () => {
 function changeModel(id) {
 
     if (!specimens[id]) {
-        console.error("標本データがありません:", id);
+
+        console.error(
+            "標本データがありません:",
+            id
+        );
+
         return;
     }
 
     currentSpecimenID = id;
+
     currentSpecimen = specimens[id];
 
-    // モデル変更
-    viewer.src = currentSpecimen.model;
+    // モデルファイルの確認
+    if (!currentSpecimen.file) {
 
-    // ホットスポット削除
+        console.error(
+            "モデルファイルのパスがありません:",
+            currentSpecimen
+        );
+
+        setCoordinateStatus(
+            "モデルファイルの設定を確認してください。"
+        );
+
+        return;
+    }
+
+    // 既存マーカー削除
     clearAllPins(viewer);
 
-    // 座標マーカー削除
+    // 座標リセット
     resetCoordinates();
 
-    // 選択状態をリセット
+    // 部位選択リセット
     clearActiveButton();
 
     currentPart = null;
+
+    // モデル読み込み
+    viewer.src = currentSpecimen.file;
 
     // 標本情報更新
     updateSpecimenInfo(currentSpecimen);
@@ -379,8 +442,14 @@ function changeModel(id) {
         showPart
     );
 
-    // 説明欄を初期化
+    // 説明初期化
     showDefaultInfo(info);
+
+    console.log(
+        "標本切り替え:",
+        currentSpecimenID,
+        currentSpecimen.file
+    );
 
 }
 
@@ -391,10 +460,11 @@ function changeModel(id) {
 
 function showPart(partName) {
 
-    // 同じ部位を再選択した場合
+    // 同じ部位を選択した場合は解除
     if (currentPart === partName) {
 
         clearPin();
+
         clearActiveButton();
 
         currentPart = null;
@@ -413,31 +483,35 @@ function showPart(partName) {
     if (!part) {
 
         console.error(
-            "部位データが見つかりません:",
+            "部位データがありません:",
             partName
         );
 
         return;
     }
 
+    // 選択部位更新
     currentPart = partName;
 
-    // 部位マーカー作成
+    // 部位ピン表示
     createPin(
         viewer,
         part,
-        (selectedPart) => {
+        selectedPart => {
 
             showDescription(
-                selectedPart,
-                info
+                info,
+                selectedPart
             );
 
         }
     );
 
-    // 部位説明表示
-    showDescription(part, info);
+    // 説明表示
+    showDescription(
+        info,
+        part
+    );
 
 }
 
@@ -448,7 +522,7 @@ function showPart(partName) {
 
 if (modelSelect) {
 
-    modelSelect.addEventListener("change", (event) => {
+    modelSelect.addEventListener("change", event => {
 
         changeModel(event.target.value);
 
@@ -464,26 +538,27 @@ if (modelSelect) {
 viewer.addEventListener("load", () => {
 
     console.log(
-        "3Dモデル読み込み完了:",
+        "モデル読み込み完了:",
         currentSpecimenID
     );
 
-    if (coordinateStatus) {
-        coordinateStatus.textContent =
-            "3Dモデルをタップしてください。";
-    }
+    setCoordinateStatus(
+        "3Dモデルをタップしてください。"
+    );
 
 });
 
 
-viewer.addEventListener("error", (event) => {
+viewer.addEventListener("error", event => {
 
-    console.error("モデル読み込みエラー:", event);
+    console.error(
+        "モデル読み込みエラー:",
+        event
+    );
 
-    if (coordinateStatus) {
-        coordinateStatus.textContent =
-            "モデルの読み込みに失敗しました。";
-    }
+    setCoordinateStatus(
+        "モデルの読み込みに失敗しました。ファイルパスを確認してください。"
+    );
 
 });
 
@@ -507,17 +582,16 @@ if (clearCoordinateButton) {
    カメラリセット
 ===================================================== */
 
-const resetCameraButton =
-    document.querySelector("#reset-camera");
-
 if (resetCameraButton) {
 
     resetCameraButton.addEventListener("click", () => {
 
         viewer.cameraOrbit = "90deg 75deg 8m";
+
         viewer.fieldOfView = "40deg";
 
         clearPin();
+
         clearActiveButton();
 
         currentPart = null;
@@ -535,20 +609,16 @@ if (resetCameraButton) {
    背景色変更
 ===================================================== */
 
-const changeBackgroundButton =
-    document.querySelector("#change-bg");
-
-let backgroundIsBlack = true;
-
 if (changeBackgroundButton) {
 
     changeBackgroundButton.addEventListener("click", () => {
 
         backgroundIsBlack = !backgroundIsBlack;
 
-        viewer.style.background = backgroundIsBlack
-            ? "#000000"
-            : "#eeeeee";
+        viewer.style.background =
+            backgroundIsBlack
+                ? "#000000"
+                : "#eeeeee";
 
     });
 
@@ -558,11 +628,6 @@ if (changeBackgroundButton) {
 /* =====================================================
    自動回転
 ===================================================== */
-
-const toggleRotateButton =
-    document.querySelector("#toggle-rotate");
-
-let rotateEnabled = true;
 
 if (toggleRotateButton) {
 
@@ -583,24 +648,46 @@ if (toggleRotateButton) {
 
 function initialize() {
 
-    if (!currentSpecimen) {
-        console.error("初期標本データがありません。");
+    if (!viewer || !panel || !info) {
+
+        console.error(
+            "必要なHTML要素が見つかりません。"
+        );
+
         return;
     }
 
+    if (!currentSpecimen) {
+
+        console.error(
+            "初期標本データがありません。"
+        );
+
+        return;
+    }
+
+    // 標本情報
     updateSpecimenInfo(currentSpecimen);
 
+    // 部位ボタン
     createPartButtons(
         panel,
         currentSpecimen,
         showPart
     );
 
+    // 説明
     showDefaultInfo(info);
 
+    // 座標
     resetCoordinates();
 
-    console.log("骨格標本3Dビュアー初期化完了");
+    // 自動回転状態
+    viewer.autoRotate = rotateEnabled;
+
+    console.log(
+        "骨格標本3Dビュアー初期化完了"
+    );
 
 }
 
