@@ -1,251 +1,233 @@
+// =====================================================
+// ui.js
+// UI制御
+// =====================================================
 
-/* =====================================================
-   ui.js
-   骨格標本3Dビューア UI制御
-===================================================== */
 
 let activeButton = null;
 
 
-/* =====================================================
-   DOMテキスト設定
-===================================================== */
 
-function setText(id, value) {
-
-    const element = document.getElementById(id);
-
-    if (!element) {
-        console.warn(`要素が見つかりません: #${id}`);
-        return;
-    }
-
-    element.textContent =
-        value !== undefined && value !== null
-            ? value
-            : "未登録";
-
-}
-
-
-/* =====================================================
-   標本情報表示
-===================================================== */
+// =====================================================
+// 標本情報表示
+// =====================================================
 
 export function updateSpecimenInfo(specimen) {
 
-    if (!specimen) {
-        console.error("標本データがありません。");
-        return;
-    }
 
-    setText("specimen-name", specimen.name);
-    setText("species", specimen.species);
-    setText("specimen-id", specimen.id);
-    setText("age", specimen.age);
-    setText("sex", specimen.sex);
-    setText("location", specimen.location);
-    setText("date", specimen.date);
-    setText("condition", specimen.condition);
+    document.getElementById("specimen-name").textContent =
+        specimen.name;
+
+
+    document.getElementById("species").textContent =
+        specimen.species;
+
+
+    document.getElementById("age").textContent =
+        specimen.age;
+
+
+    document.getElementById("sex").textContent =
+        specimen.sex;
+
+
+    document.getElementById("location").textContent =
+        specimen.location;
+
+
+    document.getElementById("date").textContent =
+        specimen.date;
+
+
+    document.getElementById("condition").textContent =
+        specimen.condition;
+
+
+    document.getElementById("specimen-id").textContent =
+        specimen.id;
+
 
 }
 
 
-/* =====================================================
-   部位ボタン生成
-===================================================== */
 
-export function createPartButtons(
-    panel,
-    specimen,
-    callback
-) {
+// =====================================================
+// 部位ボタン生成
+// =====================================================
 
-    if (!panel || !specimen || !specimen.parts) {
+export function createPartButtons(panel, specimen, callback) {
 
-        console.error("部位ボタンの生成に失敗しました。");
-        return;
 
-    }
-
-    // 既存ボタンを削除
     panel.innerHTML = "";
 
-    // 選択状態をリセット
+
     activeButton = null;
 
-    // 部位ボタン生成
+
     Object.keys(specimen.parts).forEach(partName => {
 
-        const button = document.createElement("button");
 
-        button.type = "button";
-        button.className = "partButton";
-        button.textContent = partName;
+        const button =
+            document.createElement("button");
 
-        // 部位選択
-        button.addEventListener("click", () => {
+
+
+        button.className =
+            "partButton";
+
+
+        button.textContent =
+            partName;
+
+
+
+        button.addEventListener("click",()=>{
+
 
             setActiveButton(button);
 
-            if (typeof callback === "function") {
-                callback(partName);
-            }
+
+            callback(partName);
+
 
         });
 
+
+
         panel.appendChild(button);
+
+
 
     });
 
+
 }
 
 
-/* =====================================================
-   ボタン選択状態
-===================================================== */
 
-export function setActiveButton(button) {
+// =====================================================
+// ボタン選択状態
+// =====================================================
 
-    // 前のボタンの選択解除
-    if (activeButton) {
+export function setActiveButton(button){
 
-        activeButton.classList.remove("active");
+
+    if(activeButton){
+
+
+        activeButton.classList.remove(
+            "active"
+        );
+
 
     }
 
-    // 新しいボタンを選択
+
+
     activeButton = button;
 
-    if (activeButton) {
 
-        activeButton.classList.add("active");
 
-    }
+    activeButton.classList.add(
+        "active"
+    );
+
 
 }
 
 
-/* =====================================================
-   選択解除
-===================================================== */
 
-export function clearActiveButton() {
 
-    if (activeButton) {
+// =====================================================
+// 選択解除
+// =====================================================
 
-        activeButton.classList.remove("active");
+export function clearActiveButton(){
+
+
+    if(activeButton){
+
+
+        activeButton.classList.remove(
+            "active"
+        );
+
 
         activeButton = null;
 
+
     }
+
 
 }
 
 
-/* =====================================================
-   説明表示
-===================================================== */
 
-export function showDescription(info, part) {
+// =====================================================
+// 説明表示
+// =====================================================
 
-    if (!info || !part) {
-        console.warn("部位説明を表示できません。");
-        return;
-    }
+export function showDescription(info, part){
 
-    // 説明内容
-    const title = document.createElement("h2");
-    title.textContent = part.name || "部位情報";
 
-    const description = document.createElement("p");
-    description.textContent = part.text || "説明は登録されていません。";
 
-    // 表示更新
-    info.innerHTML = "";
+    info.innerHTML = `
 
-    info.appendChild(title);
-    info.appendChild(description);
+        <h2>
+        ${part.name}
+        </h2>
+
+
+        <p>
+        ${part.text}
+        </p>
+
+    `;
+
 
 }
 
 
-/* =====================================================
-   初期説明
-===================================================== */
 
-export function showDefaultInfo(info) {
+// =====================================================
+// 初期説明
+// =====================================================
 
-    if (!info) return;
+export function showDefaultInfo(info){
 
-    info.innerHTML = "";
 
-    const title = document.createElement("h2");
-    title.textContent = "操作方法";
 
-    const description = document.createElement("p");
+    info.innerHTML = `
 
-    description.textContent =
-        "左側の部位ボタンを選択すると、該当部位にピンと説明が表示されます。";
 
-    info.appendChild(title);
-    info.appendChild(description);
+        <h2>
+        操作方法
+        </h2>
+
+
+        <p>
+
+        左側の部位ボタンを選択すると、
+        該当部位にピンと説明が表示されます。
+
+        </p>
+
+
+    `;
+
 
 }
 
 
-/* =====================================================
-   部位情報取得
-===================================================== */
 
-export function getPartData(specimen, partName) {
+// =====================================================
+// 部位情報取得
+// =====================================================
 
-    if (!specimen || !specimen.parts) {
-
-        console.warn("標本の部位データがありません。");
-        return null;
-
-    }
-
-    const part = specimen.parts[partName];
-
-    if (!part) {
-
-        console.warn(`部位データが見つかりません: ${partName}`);
-        return null;
-
-    }
-
-    return part;
-
-}
+export function getPartData(specimen, partName){
 
 
-/* =====================================================
-   部位ボタンの選択状態取得
-===================================================== */
+    return specimen.parts[partName];
 
-export function getActiveButton() {
-
-    return activeButton;
-
-}
-
-
-/* =====================================================
-   UI全体リセット
-===================================================== */
-
-export function resetUI(panel, info) {
-
-    clearActiveButton();
-
-    if (panel) {
-        panel.innerHTML = "";
-    }
-
-    if (info) {
-        showDefaultInfo(info);
-    }
 
 }
